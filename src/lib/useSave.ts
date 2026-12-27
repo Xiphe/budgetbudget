@@ -1,14 +1,20 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { writeFile } from 'fs';
-import isEqual from 'lodash.isequal';
-import { ipcRenderer, Menu, remote } from 'electron';
+import { ipcRenderer, Menu } from 'electron';
 import { getSharedSettings, isError } from '.';
 import { MENU_ID_SAVE, MENU_ID_SAVE_AS } from './useMenu';
 import { BudgetState } from '../budget/Types';
 
 const UNSAVED = Symbol('UNSAVED');
+const DIRTY = Symbol('DIRTY');
+
 export function unsaved(state: BudgetState): BudgetState {
   (state as any)[UNSAVED] = true;
+  return state;
+}
+
+export function markDirty(state: BudgetState): BudgetState {
+  (state as any)[DIRTY] = true;
   return state;
 }
 function warnUnsavedChanges(quitAfterSave: React.MutableRefObject<boolean>) {
@@ -16,19 +22,16 @@ function warnUnsavedChanges(quitAfterSave: React.MutableRefObject<boolean>) {
     if (quitAfterSave.current) {
       return;
     }
-    const answer = remote.dialog.showMessageBoxSync({
-      type: 'question',
-      message: 'You have unsaved changes, do you really want to quit?',
-      buttons: ['Save & Quit', 'Discard & Quit', 'Cancel'],
-    });
-    if (answer === 1) {
-      return;
-    }
-    if (answer === 0) {
-      quitAfterSave.current = true;
-      ipcRenderer.send('SAVE');
-    }
     e.returnValue = false;
+    ipcRenderer.invoke('SHOW_UNSAVED_DIALOG').then((answer: number) => {
+      if (answer === 1) {
+        window.onbeforeunload = null;
+        ipcRenderer.send('QUIT');
+      } else if (answer === 0) {
+        quitAfterSave.current = true;
+        ipcRenderer.send('SAVE');
+      }
+    });
     return false;
   };
 }
@@ -93,6 +96,7 @@ export default function useSave(menu: Menu, state: BudgetState | null) {
           return;
         }
         if (!canceled) {
+          delete (state as any)[DIRTY];
           setSaved(state);
         }
       });
@@ -107,6 +111,7 @@ export default function useSave(menu: Menu, state: BudgetState | null) {
     if (saved === null && state) {
       if ((state as any)[UNSAVED]) {
         delete (state as any)[UNSAVED];
+        markDirty(state);
       } else {
         setSaved(state);
         return;
@@ -117,7 +122,7 @@ export default function useSave(menu: Menu, state: BudgetState | null) {
       isError(saved) ||
       !state.name ||
       state === saved ||
-      isEqual(state, saved)
+      !(state as any)[DIRTY]
     ) {
       enable(false);
       return;

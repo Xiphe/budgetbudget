@@ -4,6 +4,7 @@ import React, {
   useState,
   useCallback,
   useEffect,
+  memo,
 } from 'react';
 import isSameMonth from 'date-fns/isSameMonth';
 import differenceInCalendarMonths from 'date-fns/differenceInCalendarMonths';
@@ -22,6 +23,8 @@ import BudgetHeader from './Header';
 import CategorySidebar from '../CategorySidebar/CategorySidebar';
 import styles from './Budget.module.scss';
 import { MoneyMoneyRes } from '../../moneymoney';
+
+const EMPTY_CATEGORIES: never[] = [];
 
 type Props = {
   state: BudgetState;
@@ -43,7 +46,7 @@ function isEditableElement(target: EventTarget | null): boolean {
   );
 }
 
-export default function Budget({
+function Budget({
   state,
   dispatch,
   moneyMoney,
@@ -55,6 +58,7 @@ export default function Budget({
   );
   const [scrollTo, setScrollTo] = useState<ScrollTo | null>(null);
   const { months, extendFuture, categories } = useBudgetData(state, moneyMoney);
+  const safeCategories = categories || EMPTY_CATEGORIES;
 
   const handleHeaderMonthClick = useCallback(
     (key: string) => {
@@ -276,7 +280,7 @@ export default function Budget({
                   budgetName={state.name}
                   dispatch={dispatch}
                   collapsedCategories={state.settings.collapsedCategories}
-                  categories={categories || []}
+                  categories={safeCategories}
                 />
                 <InfiniteSlider
                   innerRef={scrollContainerRef}
@@ -285,7 +289,7 @@ export default function Budget({
                   loadMore={loadMore}
                   getScrollTo={setScrollTo}
                 >
-                  {months.map((month) => (
+                  {months.map((month, idx) => (
                     <Month
                       key={month.key}
                       monthKey={month.key}
@@ -293,7 +297,8 @@ export default function Budget({
                       dispatch={dispatch}
                       collapsedCategories={state.settings.collapsedCategories}
                       month={month}
-                      categories={categories || []}
+                      prevMonth={idx > 0 ? months[idx - 1] : undefined}
+                      categories={safeCategories}
                       numberFormatter={numberFormatter}
                     />
                   ))}
@@ -306,3 +311,5 @@ export default function Budget({
     </MonthsContextProvider>
   );
 }
+
+export default memo(Budget);

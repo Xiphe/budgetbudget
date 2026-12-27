@@ -10,7 +10,6 @@ import {
   useIsVisible,
   useSetVisibleMonth,
   MonthContextProvider,
-  useMonths,
 } from '../../lib';
 import { ConfirmDialog } from '../../components';
 import Header from './Header';
@@ -26,10 +25,9 @@ import format from 'date-fns/format';
 const UNMOUNT_DELAY_MS = 2500;
 
 function MonthContainer(props: Props) {
-  const { date, month, numberFormatter, collapsedCategories } = props;
+  const { date, month, prevMonth, numberFormatter, collapsedCategories } = props;
   const isVisible = useIsVisible();
   const setVisibleMonth = useSetVisibleMonth();
-  const months = useMonths();
   const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(false);
   const [shouldRenderContent, setShouldRenderContent] = useState(false);
@@ -49,9 +47,9 @@ function MonthContainer(props: Props) {
   /* Update top month indicator immediately when entering/leaving the viewport */
   useEffect(() => {
     if (visible) {
-      return setVisibleMonth(date);
+      return setVisibleMonth(month.key);
     }
-  }, [date, visible, setVisibleMonth]);
+  }, [month.key, visible, setVisibleMonth]);
 
   /* Delay unmounting table DOM so swiping back feels instantaneous */
   useEffect(() => {
@@ -109,12 +107,6 @@ function MonthContainer(props: Props) {
     }),
     [handleSetBudgeted, setBudgetedBatch, toggleRollover],
   );
-
-  /* Resolve previous month */
-  const prevMonth = useMemo(() => {
-    const idx = months.findIndex((m) => m.key === month.key);
-    return idx > 0 ? months[idx - 1] : undefined;
-  }, [months, month.key]);
 
   /* Build lookup map of non-zero budgeted categories from previous month */
   const prevBudgetsMap = useMemo(() => {
@@ -214,7 +206,7 @@ function MonthContainer(props: Props) {
           className={styles.monthInner}
           aria-label={formattedMonthYear}
         >
-          <Header>
+          <Header visible={visible}>
             <Overview
               month={month}
               data={data}

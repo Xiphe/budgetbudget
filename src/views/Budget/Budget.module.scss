@@ -82,10 +82,6 @@ button.monthListEntry {
   }
 }
 
-.evenMonthListEntry {
-  background-color: rgba(var(--dim-colors), 0.1);
-}
-
 .currentMonthListEntry {
   transition: none;
   border-bottom-color: rgba(var(--accent-colors), 1);

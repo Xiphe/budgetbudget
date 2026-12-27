@@ -13,8 +13,8 @@ export default function disableUnused(app: App) {
     contents.on('will-navigate', (event) => {
       event.preventDefault();
     });
-    contents.on('new-window', (event) => {
-      event.preventDefault();
+    contents.setWindowOpenHandler(() => {
+      return { action: 'deny' };
     });
   });
   app.on('remote-require', (event) => {

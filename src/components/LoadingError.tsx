@@ -1,5 +1,5 @@
 import React from 'react';
-import { remote, ipcRenderer } from 'electron';
+import { ipcRenderer } from 'electron';
 import {
   cleanMessage,
   isDatabaseLocked,
@@ -21,7 +21,7 @@ export default function LoadingError({ className, message, retry }: Props) {
       {cantFindMoneyMoney(message) && (
         <Button
           onClick={() =>
-            remote.shell.openExternal('https://moneymoney-app.com/')
+            ipcRenderer.invoke('OPEN_EXTERNAL', 'https://moneymoney-app.com/')
           }
         >
           Goto MoneyMoney website

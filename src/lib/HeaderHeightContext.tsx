@@ -8,42 +8,67 @@ import React, {
   useRef,
 } from 'react';
 
-type RegisterHeaderHeight = (id: number, header: HTMLElement | null) => void;
+type RegisterHeaderHeight = (
+  id: number,
+  header: HTMLElement | null,
+  isVisible?: boolean,
+) => void;
 const HeaderHeightContext = createContext<null | RegisterHeaderHeight>(null);
 
 export const HeaderHeightProvider: FC = ({ children }) => {
   const headers = useRef<{ [k: number]: HTMLElement }>({});
+  const heights = useRef<Map<HTMLElement, number>>(new Map());
+  const visibleSet = useRef<Set<HTMLElement>>(new Set());
   const [height, setHeight] = useState<number>(0);
+
+  const recalculateMax = useCallback(() => {
+    let maxH = 0;
+    heights.current.forEach((h, elm) => {
+      if (visibleSet.current.has(elm) && h > maxH) maxH = h;
+    });
+    setHeight((prev) => (maxH > 0 && maxH !== prev ? maxH : prev));
+  }, []);
+
   const observer = useMemo(
     () =>
-      new ResizeObserver(() => {
+      new ResizeObserver((entries) => {
         requestAnimationFrame(() => {
-          setHeight(
-            Math.max(
-              0,
-              ...Object.values(headers.current).map(
-                (elm) => elm.getBoundingClientRect().height,
-              ),
-            ),
-          );
+          for (let i = 0; i < entries.length; i++) {
+            heights.current.set(
+              entries[i].target as HTMLElement,
+              entries[i].contentRect.height,
+            );
+          }
+          recalculateMax();
         });
       }),
-    [setHeight],
+    [recalculateMax],
   );
   const registerHeader = useCallback<RegisterHeaderHeight>(
-    (id, header) => {
-      if (headers.current[id] === header) {
-        return;
-      }
+    (id, header, isVisible = true) => {
       if (header === null) {
-        observer.unobserve(headers.current[id]);
-        delete headers.current[id];
+        const prevElm = headers.current[id];
+        if (prevElm) {
+          observer.unobserve(prevElm);
+          heights.current.delete(prevElm);
+          visibleSet.current.delete(prevElm);
+          delete headers.current[id];
+          recalculateMax();
+        }
         return;
       }
-      observer.observe(header);
-      headers.current[id] = header;
+      if (headers.current[id] !== header) {
+        observer.observe(header);
+        headers.current[id] = header;
+      }
+      if (isVisible) {
+        visibleSet.current.add(header);
+      } else {
+        visibleSet.current.delete(header);
+      }
+      recalculateMax();
     },
-    [headers, observer],
+    [headers, observer, recalculateMax],
   );
 
   return (
@@ -56,14 +81,14 @@ export const HeaderHeightProvider: FC = ({ children }) => {
 };
 
 let i = 0;
-export function useRegisterHeader() {
+export function useRegisterHeader(isVisible = true) {
   const id = useMemo(() => i++, []);
   const registerHeader = useContext(HeaderHeightContext);
   const callback = useCallback(
     (elm: HTMLElement | null) => {
-      registerHeader!(id, elm);
+      registerHeader!(id, elm, isVisible);
     },
-    [registerHeader, id],
+    [registerHeader, id, isVisible],
   );
   if (!registerHeader) {
     throw new Error(

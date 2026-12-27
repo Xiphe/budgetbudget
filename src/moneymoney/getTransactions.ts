@@ -11,14 +11,21 @@ export const filterCurrency = memoizeOne(
     transactions.filter(({ currency: c }) => c === currency),
 );
 
+const VALIDATION_CHUNK_SIZE = 2000;
+
+function yieldFrame(): Promise<void> {
+  return new Promise((resolve) => window.requestAnimationFrame(() => resolve()));
+}
+
 /* Fast structural validation replacing heavy io-ts runtime decoding on thousands of transactions */
-function fastValidateTransactionsByAccount(
+async function fastValidateTransactionsByAccount(
   data: unknown,
-): TransactionsByAccount {
+): Promise<TransactionsByAccount> {
   if (!Array.isArray(data)) {
     throw new Error('Unexpectedly got non-array as transactions data');
   }
 
+  let processedCount = 0;
   for (let i = 0; i < data.length; i++) {
     const accountGroup = data[i];
     if (
@@ -33,6 +40,13 @@ function fastValidateTransactionsByAccount(
     for (let j = 0; j < txs.length; j++) {
       const tx = txs[j];
       if (
+        typeof tx === 'object' &&
+        tx !== null &&
+        (typeof tx.bookingDate === 'number' || typeof tx.bookingDate === 'string')
+      ) {
+        tx.bookingDate = new Date(tx.bookingDate);
+      }
+      if (
         typeof tx !== 'object' ||
         tx === null ||
         typeof tx.id !== 'number' ||
@@ -44,6 +58,11 @@ function fastValidateTransactionsByAccount(
         !(tx.bookingDate instanceof Date)
       ) {
         throw new Error(`Invalid transaction shape at account ${i}, index ${j}`);
+      }
+
+      processedCount++;
+      if (processedCount % VALIDATION_CHUNK_SIZE === 0) {
+        await yieldFrame();
       }
     }
   }
@@ -66,12 +85,10 @@ async function getTransactions(
     startDate,
   );
 
-  const transactionsByAccount = fastValidateTransactionsByAccount(rawResult);
+  const transactionsByAccount = await fastValidateTransactionsByAccount(rawResult);
 
   /* Let the loading spinner paint a clean frame before heavy budget calculations begin */
-  await new Promise<void>((resolve) =>
-    window.requestAnimationFrame(() => resolve()),
-  );
+  await yieldFrame();
 
   return transactionsByAccount.reduce(
     (memo, { transactions }) => memo.concat(transactions),

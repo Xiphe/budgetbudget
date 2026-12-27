@@ -21,7 +21,7 @@ export {
   withRetry,
 } from './createResource';
 export { default as useMenu } from './useMenu';
-export { default as useSave, unsaved } from './useSave';
+export { default as useSave, unsaved, markDirty } from './useSave';
 export { default as mapCategories } from './mapCategories';
 export { default as parseBudgetInput } from './parseBudgetInput';
 export { useRecentFiles } from './useRecentFiles';
@@ -37,5 +37,4 @@ export {
   useMonth,
 } from './MonthProvider';
 export { HeaderHeightProvider, useRegisterHeader } from './HeaderHeightContext';
-export * from './guards';
 export * from './useIsVisible';

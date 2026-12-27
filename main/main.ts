@@ -1,6 +1,8 @@
 import {
   app,
   BrowserWindow,
+  dialog,
+  Menu,
   ipcMain,
   nativeTheme,
   systemPreferences,
@@ -15,16 +17,12 @@ import getSettings from '../src/shared/settings';
 import { autoUpdater } from 'electron-updater';
 import { openAboutWindow } from './aboutWindow';
 
-/* Prevent SharedImage and CALayer OpenGL compositor errors in Electron 12 on Intel Macs */
+/* Prevent CALayer overlay errors on Intel Macs while keeping GPU-composited animations smooth */
 app.commandLine.appendSwitch('disable-mac-overlays');
-app.commandLine.appendSwitch('disable-gpu-compositing');
 
 autoUpdater.channel = 'alpha';
 
 export default function main() {
-  /* ref https://github.com */
-  app.allowRendererProcessReuse = true;
-
   disableUnused(app);
   autoUpdater.checkForUpdatesAndNotify();
 
@@ -39,28 +37,71 @@ export default function main() {
     settings,
   );
   registerSave(ipcMain, windowManager);
-  moneymoneyHandlers(ipcMain);
+  const mmHandlers = moneymoneyHandlers(ipcMain);
 
   ipcMain.handle('MENU_FILE_OPEN', openFile);
   ipcMain.handle('MENU_APP_ABOUT', () => {
     openAboutWindow();
   });
+  ipcMain.handle(
+    'SHOW_UNSAVED_DIALOG',
+    async (ev): Promise<number> => {
+      const win = BrowserWindow.fromWebContents(ev.sender);
+      const options = {
+        type: 'question' as const,
+        message: 'You have unsaved changes, do you really want to quit?',
+        buttons: ['Save & Quit', 'Discard & Quit', 'Cancel'],
+      };
+      const { response } = win
+        ? await dialog.showMessageBox(win, options)
+        : await dialog.showMessageBox(options);
+      return response;
+    },
+  );
+  ipcMain.handle(
+    'SHOW_ROLLOVER_CONTEXT_MENU',
+    async (ev, overspendRollover: boolean): Promise<boolean> => {
+      const win = BrowserWindow.fromWebContents(ev.sender);
+      return new Promise<boolean>((resolve) => {
+        const menu = Menu.buildFromTemplate([
+          {
+            label: overspendRollover
+              ? 'Stop overspending rollover'
+              : 'Rollover overspending',
+            click: () => resolve(true),
+          },
+        ]);
+        menu.popup({
+          window: win || undefined,
+          callback: () => resolve(false),
+        });
+      });
+    },
+  );
   nativeTheme.on('updated', () => {
     windowManager.broadcast('UPDATE_SCHEME');
   });
-  systemPreferences.subscribeNotification(
+  const colorPrefSubId = systemPreferences.subscribeNotification(
     'AppleColorPreferencesChangedNotification',
     () => windowManager.broadcast('UPDATE_COLOR_PREFERENCES'),
   );
   let localeCC = app.getLocaleCountryCode();
-  setInterval(() => {
-    const newCC = app.getLocaleCountryCode();
-    if (newCC !== localeCC) {
-      localeCC = newCC;
-      windowManager.broadcast('UPDATE_LOCALE_COUNTRY_CODE');
-    }
-  }, 5000);
+  const localeSubId = systemPreferences.subscribeNotification(
+    'NSCurrentLocaleDidChangeNotification',
+    () => {
+      const newCC = app.getLocaleCountryCode();
+      if (newCC !== localeCC) {
+        localeCC = newCC;
+        windowManager.broadcast('UPDATE_LOCALE_COUNTRY_CODE');
+      }
+    },
+  );
+  app.on('will-quit', () => {
+    systemPreferences.unsubscribeNotification(colorPrefSubId);
+    systemPreferences.unsubscribeNotification(localeSubId);
+  });
   app.on('window-all-closed', () => {
+    mmHandlers.clearMemoryCache();
     defaultMenu.activate();
   });
   app.on('activate', () => {

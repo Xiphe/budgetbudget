@@ -1,6 +1,4 @@
 import { app, BrowserWindow, nativeTheme, shell } from 'electron';
-import { existsSync, readFileSync } from 'fs';
-import { join } from 'path';
 
 declare const __APP_VERSION__: string;
 declare const __APP_DESCRIPTION__: string;
@@ -15,22 +13,6 @@ declare const __GIT_COMMIT__: string;
 declare const __BUILD_DATE__: string;
 
 let aboutWindow: BrowserWindow | null = null;
-
-function getFallbackLogoDataUrl(): string | null {
-    const candidates = [
-        join(__dirname, '../build/logo192.png'),
-        join(__dirname, '../build/logo512.png'),
-        join(__dirname, '../assets/icon.png'),
-        join(__dirname, '../src/img/logo.png'),
-    ];
-    for (const filePath of candidates) {
-        if (existsSync(filePath)) {
-            const base64 = readFileSync(filePath).toString('base64');
-            return `data:image/png;base64,${base64}`;
-        }
-    }
-    return null;
-}
 
 function escapeHtml(value: string): string {
     return value
@@ -83,7 +65,7 @@ export function openAboutWindow(): void {
     const logoDataUrl =
         typeof __APP_LOGO__ !== 'undefined' && __APP_LOGO__
             ? __APP_LOGO__
-            : getFallbackLogoDataUrl();
+            : null;
     const isDark = nativeTheme.shouldUseDarkColors;
 
     const html = `<!DOCTYPE html>
@@ -298,11 +280,11 @@ export function openAboutWindow(): void {
             shell.openExternal(url);
         }
     });
-    aboutWindow.webContents.on('new-window', (ev, url) => {
-        ev.preventDefault();
+    aboutWindow.webContents.setWindowOpenHandler(({ url }) => {
         if (url.startsWith('http://') || url.startsWith('https://')) {
             shell.openExternal(url);
         }
+        return { action: 'deny' };
     });
 
     aboutWindow.on('closed', () => {

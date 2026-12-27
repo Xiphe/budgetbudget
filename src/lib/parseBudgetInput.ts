@@ -36,6 +36,8 @@ const MIT_DATE = '__MIT_DATE__';
 const MIT_AVERAGE = '__MIT_AVERAGE__';
 const MIT_SUM = '__MIT_SUM__';
 const MIT_PAST = '__MIT_PAST__';
+const SIMPLE_NUMBER_RGX = /^[-+]?[0-9.,\s]+$/;
+const AVERAGE_SYNTAX_RGX = /~([0-9]+)/g;
 
 type AverageInput = [typeof MIT_AVERAGE, number];
 type InputValue = string | number | undefined | AverageInput;
@@ -163,16 +165,21 @@ export default function parseBudgetInput(
 ): number {
   let value = inputValue.replace(/^=([^=])/, '$1');
 
-  if (value.match(new RegExp(`^[0-9${delimiters.join('')} ]+$`))) {
+  if (SIMPLE_NUMBER_RGX.test(value)) {
+    return parseNumber(value);
+  }
+
+  const escapedDelimiters = delimiters.join('');
+  if (new RegExp(`^[0-9${escapedDelimiters} ]+$`).test(value)) {
     return parseNumber(value);
   }
 
   value = value
     .replace(
-      new RegExp(`([0-9]+[${delimiters.join('')}][0-9]?)+[0-9]+`, 'g'),
+      new RegExp(`([0-9]+[${escapedDelimiters}][0-9]?)+[0-9]+`, 'g'),
       (v) => String(parseNumber(v)),
     )
-    .replace(/~([0-9]+)/g, `['${MIT_AVERAGE}', $1]`);
+    .replace(AVERAGE_SYNTAX_RGX, `['${MIT_AVERAGE}', $1]`);
 
   const createGetter = createGetterFactory(currentMonth, months, categoryId);
   const parser = new Parser();

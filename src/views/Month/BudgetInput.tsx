@@ -15,7 +15,7 @@ type Props = {
   onChange: (ev: { amount: number; id: string }) => void;
 };
 
-const HORIZONTAL_SCROLL_DURATION_MS = 230;
+const HORIZONTAL_SCROLL_DURATION_MS = 380;
 let horizontalAnimRaf: number | null = null;
 
 function easeOutCubic(t: number): number {

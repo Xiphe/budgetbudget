@@ -3,7 +3,6 @@ import {
   BudgetRow as BudgetRowT,
   Budget as BudgetT,
   BudgetCategoryRow as BudgetCategoryRowT,
-  BudgetListEntry as BudgetListEntryT,
   MonthData as MonthDataT,
   InterMonthData,
   BudgetCategoryGroup as BudgetCategoryGroupT,
@@ -23,7 +22,6 @@ export {
 export type InitRes = InitResT;
 export type Action = ActionT;
 export type BudgetState = BudgetStateT;
-export type BudgetListEntry = BudgetListEntryT;
 export type BudgetRow = BudgetRowT;
 export type BudgetCategoryRow = BudgetCategoryRowT;
 export type BudgetCategoryGroup = BudgetCategoryGroupT;

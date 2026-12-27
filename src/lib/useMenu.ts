@@ -15,7 +15,18 @@ import { RecentFile } from '../shared/settings';
 export const MENU_ID_SAVE = 'MENU_SAVE';
 export const MENU_ID_SAVE_AS = 'MENU_SAVE_AS';
 
-function buildMenu(callbacks: CreateMenuCallbacks, recentFiles: RecentFile[]) {
+let cachedAppName: string | null = null;
+function getAppName(): string {
+  if (cachedAppName === null) {
+    cachedAppName = remote.app.name;
+  }
+  return cachedAppName;
+}
+
+function buildMenu(
+  callbacks: CreateMenuCallbacks,
+  recentFiles: RecentFile[],
+): Electron.Menu {
   const { refresh } = callbacks;
   const refreshEntry: MenuItemConstructorOptions[] = refresh
     ? [
@@ -51,7 +62,7 @@ function buildMenu(callbacks: CreateMenuCallbacks, recentFiles: RecentFile[]) {
 
   return remote.Menu.buildFromTemplate(
     createMenu(
-      remote.app.name,
+      getAppName(),
       [
         createFileMenu({
           fileOpen: () => ipcRenderer.invoke('MENU_FILE_OPEN'),

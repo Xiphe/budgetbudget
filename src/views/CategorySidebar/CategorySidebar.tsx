@@ -1,4 +1,4 @@
-import React, { MutableRefObject, useCallback, Dispatch } from 'react';
+import React, { MutableRefObject, useCallback, Dispatch, memo } from 'react';
 import { Sidebar, Row } from '../../components';
 import { Category } from '../../moneymoney';
 import styles from './CategorySidebar.module.scss';
@@ -13,7 +13,7 @@ type Props = {
   dispatch: Dispatch<Action>;
 };
 
-export default function CategorySidebar({
+function CategorySidebar({
   categories,
   innerRef,
   budgetName,
@@ -102,3 +102,5 @@ export default function CategorySidebar({
     </div>
   );
 }
+
+export default memo(CategorySidebar);

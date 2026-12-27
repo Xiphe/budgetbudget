@@ -26,7 +26,7 @@ type Props = {
 const LOAD_MORE_THRESHOLD = 500;
 const SWIPE_START_THRESHOLD = 6;
 const MIN_SWIPE_INTERVAL_MS = 180;
-const ANIMATION_DURATION_MS = 230;
+const ANIMATION_DURATION_MS = 380;
 const DEFAULT_SIDEBAR_WIDTH = 240;
 
 function easeOutCubic(t: number): number {
@@ -258,8 +258,7 @@ export default function InfiniteSlider({
       activeLeftIndexRef.current = nextIndex;
       const targetLeft = nextIndex * monthWidth;
 
-      /* Immediate initial visual feedback in the current tick (0 ms latency) */
-      container.scrollLeft += (targetLeft - container.scrollLeft) * 0.12;
+      /* Start smooth scroll animation directly from current position */
       animateScrollTo(targetLeft);
     };
 

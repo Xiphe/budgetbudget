@@ -105,16 +105,6 @@ export type AmountWithPartialTransactions = {
   amount: number;
   transactions: Pick<Transaction, 'amount' | 'name' | 'purpose'>[];
 };
-export type BudgetListEntry = {
-  key: string;
-  date: Date;
-  available: AmountWithPartialTransactions;
-  overspendPrevMonth: number;
-  toBudget: number;
-  total: BudgetRow;
-  uncategorized: AmountWithPartialTransactions;
-  categories: BudgetCategoryRow[];
-};
 
 export type BudgetCategoryGroup = BudgetRow & {
   uuid: string;

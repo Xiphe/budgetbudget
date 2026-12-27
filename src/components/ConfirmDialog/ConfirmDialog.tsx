@@ -75,14 +75,18 @@ export default function ConfirmDialog({
         <div className={styles.message}>{children}</div>
         <div className={styles.actions}>
           <div ref={cancelButtonRef}>
-            <Button type="button" onClick={onCancel}>
+            <Button
+              type="button"
+              className={styles.dialogButton}
+              onClick={onCancel}
+            >
               {cancelLabel}
             </Button>
           </div>
           <Button
             type="button"
             primary={!danger}
-            className={classNames(danger && styles.dangerButton)}
+            className={classNames(styles.dialogButton, danger && styles.dangerButton)}
             onClick={onConfirm}
           >
             {confirmLabel}

@@ -63,7 +63,11 @@ function Overview({
       {data && (
         <>
           <ul
-            className={cx(styles.headTable, visible && styles.headTableVisible)}
+            className={cx(
+              styles.headTable,
+              visible && styles.headTableVisible,
+              data.uncategorized.amount === 0 && styles.headTableNoUncategorized,
+            )}
           >
             <ListItem
               amount={numberFormatter.format(data.availableThisMonth.amount)}

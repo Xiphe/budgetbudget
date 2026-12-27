@@ -5,6 +5,7 @@
   min-width: calc(100vw - var(--sidebar-width) - var(--scrollbar-x, 0));
   max-width: calc(100vw - var(--sidebar-width) - var(--scrollbar-x, 0));
   height: var(--sidebar-height, 'auto');
+  contain: layout style;
 
   @media (min-width: 800px) {
     min-width: calc((100vw - var(--sidebar-width) - var(--scrollbar-x, 0)) / 2);
@@ -52,9 +53,13 @@
   width: 100%;
   list-style: none;
   margin: 0;
-  padding: 0 0 4rem;
+  padding: 0 0 3.3rem;
   opacity: 0;
   transition: opacity 200ms ease-in-out 200ms;
+
+  &.headTableNoUncategorized {
+    padding-bottom: calc(3.3rem + 1.45em);
+  }
 
   li {
     span {
@@ -99,11 +104,6 @@
   color: var(--negative-color);
 }
 
-.body {
-  height: 50em;
-  background: gray;
-}
-
 @mixin budgetRowEntry() {
   text-align: right;
   display: inline-block;
@@ -113,11 +113,11 @@
 .budgetRow {
   padding-right: 0.5rem;
   padding-left: 3px;
+  contain: layout style;
 
   span {
     @include budgetRowEntry();
     font-weight: 300;
-    transition: color 400ms ease-in;
     font-family: var(--font-mono);
 
     &:first-child {
@@ -194,16 +194,17 @@
   position: absolute;
   left: 0.5rem;
   right: 0.5rem;
-  bottom: 10px;
+  bottom: 2px;
   color: var(--secondary-color);
 
   div {
     @include budgetRowEntry();
     white-space: nowrap;
+    font-weight: bold;
 
     span {
       display: inline-block;
-      margin-top: 10px;
+      margin-top: 4px;
       color: var(--main-color);
       font-weight: bold;
       font-family: var(--font-mono);

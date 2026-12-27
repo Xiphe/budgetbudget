@@ -53,9 +53,6 @@ function ignoreError(cb: () => void) {
 }
 
 initialInitData.then(([initialView]) => {
-  /* Force a full export whenever a budget file is freshly opened in a window */
-  ipcRenderer.invoke('MM_RESET_FULL_CACHE').catch(() => {});
-
   switch (initialView) {
     case 'budget':
       ignoreError(() => initialCategoriesRes());

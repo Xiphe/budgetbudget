@@ -11,4 +11,5 @@ export type Props = {
   categories: Category[];
   numberFormatter: NumberFormatter;
   month: MonthData;
+  prevMonth?: MonthData;
 };

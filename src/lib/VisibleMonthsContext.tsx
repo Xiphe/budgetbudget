@@ -6,21 +6,26 @@ import React, {
   useCallback,
 } from 'react';
 
-type VisibleMonthSetter = (date: Date) => () => void;
-const VisibleMonthsContext = createContext<Date[]>([]);
+type VisibleMonthSetter = (monthKey: string) => () => void;
+const EMPTY_SET = new Set<string>();
+const VisibleMonthsContext = createContext<Set<string>>(EMPTY_SET);
 const SetVisibleMonthsContext = createContext<null | VisibleMonthSetter>(null);
 
 export const VisibleMothContextProvider: FC = ({ children }) => {
-  const [visibleMonths, setVisibleMonths] = useState<Date[]>([]);
-  const setVisibleMonth: VisibleMonthSetter = useCallback((date: Date) => {
-    setVisibleMonths((existingMonths) => existingMonths.concat(date));
+  const [visibleMonths, setVisibleMonths] = useState<Set<string>>(EMPTY_SET);
+  const setVisibleMonth: VisibleMonthSetter = useCallback((monthKey: string) => {
+    setVisibleMonths((existing) => {
+      if (existing.has(monthKey)) return existing;
+      const next = new Set(existing);
+      next.add(monthKey);
+      return next;
+    });
     return () => {
-      setVisibleMonths((existingMonths) => {
-        const index = existingMonths.findIndex((d) => d === date);
-        return [
-          ...existingMonths.slice(0, index),
-          ...existingMonths.slice(index + 1),
-        ];
+      setVisibleMonths((existing) => {
+        if (!existing.has(monthKey)) return existing;
+        const next = new Set(existing);
+        next.delete(monthKey);
+        return next;
       });
     };
   }, []);

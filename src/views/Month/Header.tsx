@@ -2,8 +2,12 @@ import React, { FC } from 'react';
 import { useRegisterHeader } from '../../lib';
 import styles from './Month.module.scss';
 
-const Header: FC = ({ children }) => {
-  const registerHeader = useRegisterHeader();
+type Props = {
+  visible?: boolean;
+};
+
+const Header: FC<Props> = ({ children, visible = true }) => {
+  const registerHeader = useRegisterHeader(visible);
 
   return (
     <header className={styles.header}>

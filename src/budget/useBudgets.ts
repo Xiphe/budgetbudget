@@ -1,9 +1,9 @@
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useRef } from 'react';
 import addMonths from 'date-fns/addMonths';
 import isAfter from 'date-fns/isAfter';
 import differenceInCalendarMonths from 'date-fns/differenceInCalendarMonths';
 import { formatDateKey, roundWithFractions, getToday } from '../lib';
-import getMonthData from './getMonthData';
+import { createMonthDataCache } from './getMonthData';
 import { Transaction, Category, calculateBalances } from '../moneymoney';
 import { BudgetState, MonthData, InterMonthData } from './Types';
 
@@ -18,6 +18,7 @@ export default function useBudgets(
     settings: { incomeCategories, fractionDigits, startBalance, startDate, ignorePendingTransactions },
   }: BudgetState,
 ): [MonthData[], (add: number) => void] {
+  const monthDataCacheRef = useRef(createMonthDataCache());
   const defaultCategoryIds = useMemo(
     () => defaultCategories.map(({ uuid }) => uuid),
     [defaultCategories],
@@ -69,6 +70,7 @@ export default function useBudgets(
     let prev = {
       get: getInitial,
     } as MonthData;
+    const getMonthData = monthDataCacheRef.current;
     return Array(differenceInCalendarMonths(last, first) + 1)
       .fill('')
       .map((_, i) => {

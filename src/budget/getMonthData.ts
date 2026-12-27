@@ -220,16 +220,18 @@ const calcMonth: MonthDataGetter<InterMonthData> = function calcMonth(
   };
 };
 
-const cache: { [key: string]: MonthDataGetter<MonthData> } = {};
-export default function getMonthData(key: string): MonthDataGetter<MonthData> {
-  if (!cache[key]) {
-    const date = new Date(key);
-    cache[key] = memoize((...args) => ({
-      key,
-      date,
-      name: format(date, 'MMMM'),
-      get: memoize(calcMonth as any).bind(null, ...args),
-    }));
-  }
-  return cache[key];
+export function createMonthDataCache() {
+  const cache: { [key: string]: MonthDataGetter<MonthData> } = {};
+  return function getMonthData(key: string): MonthDataGetter<MonthData> {
+    if (!cache[key]) {
+      const date = new Date(key);
+      cache[key] = memoize((...args) => ({
+        key,
+        date,
+        name: format(date, 'MMMM'),
+        get: memoize(calcMonth as any).bind(null, ...args),
+      }));
+    }
+    return cache[key];
+  };
 }

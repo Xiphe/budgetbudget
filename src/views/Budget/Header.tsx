@@ -138,10 +138,7 @@ export default function BudgetHeader({
     );
   }, [months]);
 
-  const visibleMonths = useVisibleMonths();
-  const visibleMonthKeys = useMemo(() => visibleMonths.map(formatDateKey), [
-    visibleMonths,
-  ]);
+  const visibleMonthKeys = useVisibleMonths();
 
   if (!moreMonths.length) {
     return <Header />;
@@ -169,7 +166,7 @@ export default function BudgetHeader({
                 name={key}
                 className={classNames(
                   styles.monthListEntry,
-                  visibleMonthKeys.includes(key) &&
+                  visibleMonthKeys.has(key) &&
                     styles.currentMonthListEntry,
                 )}
                 onClick={handleClick}

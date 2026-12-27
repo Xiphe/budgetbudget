@@ -1,6 +1,6 @@
 import React, { useCallback, memo } from 'react';
 import classNames from 'classnames';
-import { remote } from 'electron';
+import { ipcRenderer } from 'electron';
 import { BudgetCategoryRow, BudgetCategoryGroup } from '../../budget';
 import { Row } from '../../components';
 import { Props } from './Types';
@@ -42,21 +42,16 @@ const BudgetRow = memo(function BudgetRow({
   const showContextMenu = useCallback(
     (ev: React.MouseEvent) => {
       ev.preventDefault();
-      const menu = new remote.Menu();
-      menu.append(
-        new remote.MenuItem({
-          label: overspendRollover
-            ? 'Stop overspending rollover'
-            : 'Rollover overspending',
-          click() {
+      ipcRenderer
+        .invoke('SHOW_ROLLOVER_CONTEXT_MENU', overspendRollover)
+        .then((toggled: boolean) => {
+          if (toggled) {
             toggleRollover({
               id: uuid,
               rollover: !overspendRollover,
             });
-          },
-        }),
-      );
-      menu.popup();
+          }
+        });
     },
     [uuid, overspendRollover, toggleRollover],
   );

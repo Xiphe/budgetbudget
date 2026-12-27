@@ -1,6 +1,6 @@
 import { BudgetState, Category, IncomeCategory, VERSION } from './Types';
 import { useCallback, useReducer } from 'react';
-import { initialSettings, unsaved } from '../lib';
+import { initialSettings, unsaved, markDirty } from '../lib';
 
 export const INITIAL_STATE = unsaved({
   name: '',
@@ -360,7 +360,7 @@ export function useBudgetReducer(
         settingsHook(newState.settings);
       }
 
-      return newState;
+      return newState !== state ? markDirty(newState) : newState;
     },
     [settingsHook],
   );
